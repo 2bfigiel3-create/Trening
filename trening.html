@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Trening">
+<title>Dziennik Treningowy</title>
+<style>
+  :root {
+    --bg: #f5f4f1; --card: #ffffff; --border: #e5e2db;
+    --text: #1a1a1a; --muted: #888; --radius: 12px; --radius-sm: 8px;
+    --success: #2a7a4b; --warning: #c87428; --danger: #c8392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111; --card:#1e1e1e; --border:#2e2e2e; --text:#f0f0f0; --muted:#666; }
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;}
+  body{padding-bottom:env(safe-area-inset-bottom);}
+  .app{max-width:500px;margin:0 auto;padding:0 12px 80px;}
+  .tab-bar{display:flex;gap:4px;padding:10px 12px 8px;position:sticky;top:0;background:var(--bg);z-index:10;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tab-bar::-webkit-scrollbar{display:none;}
+  .tab{flex-shrink:0;padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:var(--card);font-size:13px;cursor:pointer;color:var(--muted);font-weight:500;}
+  .tab.active{background:var(--text);color:var(--bg);border-color:transparent;}
+  .tab.stats-tab{margin-left:auto;}
+  .sync-bar{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:var(--radius-sm);background:var(--card);border:1px solid var(--border);margin-bottom:10px;font-size:11px;color:var(--muted);}
+  .sync-dot{width:6px;height:6px;border-radius:50%;background:var(--success);flex-shrink:0;}
+  .sync-dot.loading{background:var(--warning);animation:pulse 1s infinite;}
+  .sync-dot.error{background:var(--danger);}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+  .date-row{display:flex;gap:8px;margin-bottom:10px;align-items:center;}
+  .date-row input[type=date]{flex:1;padding:9px 12px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--card);font-size:14px;color:var(--text);}
+  .save-btn{padding:9px 18px;border-radius:var(--radius-sm);border:none;background:var(--text);color:var(--bg);font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;}
+  .save-btn:active{opacity:0.75;} .save-btn:disabled{opacity:0.4;cursor:not-allowed;}
+  .ex-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:6px;overflow:hidden;}
+  .ex-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;cursor:pointer;gap:10px;user-select:none;}
+  .ex-header:active{background:var(--bg);}
+  .ex-name{font-size:14px;font-weight:600;color:var(--text);}
+  .ex-meta{font-size:11px;color:var(--muted);margin-top:2px;}
+  .chevron{color:var(--muted);font-size:11px;transition:transform 0.2s;flex-shrink:0;}
+  .chevron.open{transform:rotate(180deg);}
+  .main-badge{display:inline-block;font-size:9px;padding:1px 6px;border-radius:4px;background:#fff3cd;color:#856404;margin-right:5px;font-weight:600;}
+  @media(prefers-color-scheme:dark){.main-badge{background:#3d2f00;color:#ffc107;}}
+  .ex-tip{font-size:11px;color:var(--muted);padding:0 14px 8px;border-bottom:1px solid var(--border);}
+  .ex-tip b{color:var(--text);}
+  .sets-area{padding:8px 14px 10px;}
+  .set-row{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+  .set-label{font-size:11px;color:var(--muted);width:22px;flex-shrink:0;font-weight:500;}
+  .set-input{width:0;flex:1;padding:7px 6px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg);font-size:15px;text-align:center;color:var(--text);font-weight:500;}
+  .set-input:focus{outline:none;border-color:var(--text);background:var(--card);}
+  .set-sep{font-size:12px;color:var(--muted);flex-shrink:0;}
+  .prev-row{display:flex;gap:5px;padding:0 14px 10px;flex-wrap:wrap;}
+  .prev-chip{font-size:10px;padding:3px 8px;border-radius:20px;background:var(--bg);color:var(--muted);border:1px solid var(--border);}
+  .prev-chip.best{background:#d4edda;color:#155724;border-color:#c3e6cb;}
+  @media(prefers-color-scheme:dark){.prev-chip.best{background:#0d2f1a;color:#6fcf97;border-color:#1a4a2a;}}
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;}
+  .stat-label{font-size:11px;color:var(--muted);margin-bottom:4px;}
+  .stat-val{font-size:24px;font-weight:600;color:var(--text);}
+  .stat-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+  .filter-row{display:flex;gap:4px;margin-bottom:12px;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .filter-row::-webkit-scrollbar{display:none;}
+  .filter-btn{flex-shrink:0;padding:4px 12px;border-radius:20px;border:1px solid var(--border);background:var(--card);font-size:12px;cursor:pointer;color:var(--muted);font-weight:500;}
+  .filter-btn.active{background:var(--text);color:var(--bg);border-color:transparent;}
+  .stats-ex-row{padding:10px 0;border-bottom:1px solid var(--border);}
+  .stats-ex-name{font-size:13px;font-weight:600;margin-bottom:4px;color:var(--text);}
+  .stats-ex-nums{display:flex;gap:12px;flex-wrap:wrap;}
+  .stats-num{font-size:11px;color:var(--muted);}
+  .stats-num b{color:var(--text);font-weight:600;}
+  .no-data{text-align:center;color:var(--muted);padding:3rem 0;font-size:13px;}
+  .toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 20px;border-radius:20px;font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:opacity 0.25s;z-index:999;white-space:nowrap;}
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div class="tab-bar" id="tabBar"></div>
+<div class="app">
+  <div id="syncBar"></div>
+  <div id="mainContent"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const GAS_URL="https://script.google.com/macros/s/AKfycbxI5gML0hWuhtM9EyOoaLevE2LSZ_5qPhSqxpyhTJNYfFPIR_lcWSROQUs8T3rnsUJqDA/exec";
+const TRAININGS={
+  "1":{title:"Dzień 1",subtitle:"Góra",exercises:[
+    {name:"Wyciskanie sztangi płaskiej",main:true, sets:4,reps:"5-7",   tip:"Główny ruch — progresja co tydzień"},
+    {name:"Wiosłowanie sztangą",        main:true, sets:4,reps:"5-7",   tip:"Główny ruch — łokcie blisko tułowia"},
+    {name:"OHP sztanga",                main:false,sets:3,reps:"6-8",   tip:"Wsparcie — barki"},
+    {name:"Podciąganie podchwytem",     main:false,sets:3,reps:"6-8",   tip:"Wsparcie — plecy"},
+    {name:"Unoszenie hantli bokiem",    main:false,sets:3,reps:"10-12", tip:"Dodatek — barki boczne"},
+    {name:"Hollow body",                main:false,sets:3,reps:"20-30s",tip:"Core"},
+  ]},
+  "2":{title:"Dzień 2",subtitle:"Dół + Core + Biceps",exercises:[
+    {name:"Martwy ciąg",                main:true, sets:4,reps:"5-7",  tip:"Główny ruch — progresja co tydzień"},
+    {name:"Suwnica (wypychanie nóg)",   main:true, sets:4,reps:"8-10", tip:"Główny ruch nóg"},
+    {name:"Uginanie sztangi (biceps)",  main:false,sets:3,reps:"8-10", tip:"Biceps"},
+    {name:"Pallof press",               main:false,sets:3,reps:"10",   tip:"Core — stabilizacja"},
+    {name:"Unoszenie nóg w zwisie",     main:false,sets:3,reps:"8-12", tip:"Core — brzuch"},
+  ]},
+  "3":{title:"Dzień 3",subtitle:"Push",exercises:[
+    {name:"Wyciskanie hantli skos+",    main:true, sets:3,reps:"8-10", tip:"Klatka górna"},
+    {name:"Rozpiętki na linkach",       main:false,sets:3,reps:"10-12",tip:"Klatka — stretchowanie"},
+    {name:"Wyciskanie hantli nad głową",main:false,sets:3,reps:"8-10", tip:"Barki"},
+    {name:"Unoszenie hantli bokiem",    main:false,sets:3,reps:"10-12",tip:"Barki boczne"},
+    {name:"Prostowanie ramion wyciąg",  main:false,sets:3,reps:"10",   tip:"Triceps"},
+    {name:"Francuskie hantlem",         main:false,sets:3,reps:"10",   tip:"Triceps długa głowa"},
+  ]},
+  "4":{title:"Dzień 4",subtitle:"Pull",exercises:[
+    {name:"Podciąganie nachwytem",      main:true, sets:4,reps:"6-8",  tip:"Główny ruch — plecy"},
+    {name:"Wiosłowanie hantlem",        main:false,sets:3,reps:"8-10", tip:"Plecy — ciągnienie poziome"},
+    {name:"Ściąganie drążka wyciągu",   main:false,sets:3,reps:"8-10", tip:"Plecy — lat"},
+    {name:"Face pull",                  main:false,sets:3,reps:"12-15",tip:"Tył barków — rotatory"},
+    {name:"Uginanie hantli z supinacją",main:false,sets:3,reps:"10",   tip:"Biceps"},
+    {name:"Uginanie na maszynie",       main:false,sets:3,reps:"10",   tip:"Biceps — izolacja"},
+  ]},
+  "5":{title:"Dzień 5",subtitle:"Akcesoria",exercises:[
+    {name:"Unoszenie hantli bokiem",    main:false,sets:4,reps:"12-15",tip:"Barki boczne"},
+    {name:"Face pull",                  main:false,sets:3,reps:"12-15",tip:"Tył barków"},
+    {name:"Uginanie hantli",            main:false,sets:3,reps:"10-12",tip:"Biceps — superseria z tricepsem"},
+    {name:"Prostowanie na wyciągu",     main:false,sets:3,reps:"10-12",tip:"Triceps — superseria z bicepsem"},
+    {name:"Pallof press",               main:false,sets:3,reps:"12",   tip:"Core — stabilizacja"},
+    {name:"Hollow body",                main:false,sets:3,reps:"20-30s",tip:"Core"},
+  ]},
+};
+
+let activeTab='1',openEx={},sessionData={},saving=false;
+let sessionDate=new Date().toISOString().split('T')[0];
+let history=[];
+const $=id=>document.getElementById(id);
+
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+function syncBar(st,msg){$('syncBar').innerHTML=`<div class="sync-bar"><div class="sync-dot ${st==='ok'?'':st}"></div><span>${msg}</span></div>`;}
+
+function sheetsToHistory(rows){
+  const g={};
+  rows.forEach(r=>{
+    const k=`${r.training}_${r.date}_${r.exercise}_${r.ts}`;
+    if(!g[k]) g[k]={training:r.training,date:r.date,exercise:r.exercise,ts:r.ts,sets:[]};
+    g[k].sets.push({kg:String(r.kg),reps:String(r.reps)});
+  });
+  return Object.values(g).sort((a,b)=>(a.ts||0)-(b.ts||0));
+}
+
+async function load(){
+  syncBar('loading','Ładowanie...');
+  try{
+    const r=await fetch(GAS_URL);
+    const j=await r.json();
+    if(j.status==='ok'){history=sheetsToHistory(j.data);syncBar('ok',`Zsynchronizowano — ${history.length} wpisów`);render();}
+    else syncBar('error','Błąd synchronizacji');
+  }catch(e){
+    syncBar('error','Tryb offline');
+    history=JSON.parse(localStorage.getItem('gym_bak')||'[]');
+    render();
+  }
+}
+
+async function saveSession(){
+  if(saving) return;
+  const tr=TRAININGS[activeTab];
+  const entries=[];
+  tr.exercises.forEach((ex,i)=>{
+    const sa=[];
+    for(let s=0;s<ex.sets;s++){const d=(sessionData[i]||{})[s]||{};if(d.kg||d.reps)sa.push({kg:d.kg||'',reps:d.reps||''});}
+    if(sa.length) entries.push({training:activeTab,date:sessionDate,exercise:ex.name,sets:sa,ts:Date.now()});
+  });
+  if(!entries.length){toast('Wpisz chociaż jedną serię');return;}
+  saving=true;syncBar('loading','Zapisywanie...');
+  const btn=document.querySelector('.save-btn');if(btn)btn.disabled=true;
+  entries.forEach(e=>history.push(e));
+  localStorage.setItem('gym_bak',JSON.stringify(history));
+  try{
+    const r=await fetch(GAS_URL,{method:'POST',body:JSON.stringify({entries})});
+    const j=await r.json();
+    syncBar(j.status==='ok'?'ok':'error',j.status==='ok'?`Zsynchronizowano — ${history.length} wpisów`:'Zapisano lokalnie');
+    toast(j.status==='ok'?'Zapisano!':'Zapisano lokalnie');
+  }catch(e){syncBar('error','Zapisano lokalnie — brak połączenia');toast('Zapisano lokalnie');}
+  saving=false;sessionData={};openEx={};render();if(btn)btn.disabled=false;
+}
+
+function getBest(name){
+  let best=null;
+  history.filter(h=>h.exercise===name).forEach(e=>e.sets.forEach(s=>{
+    const v=parseFloat(s.kg||0)*parseFloat(s.reps||0);
+    if(!best||v>best.vol)best={kg:s.kg,reps:s.reps,vol:v};
+  }));
+  return best;
+}
+function getLast(name,n=3){return history.filter(h=>h.exercise===name).slice(-n);}
+function getSug(name){const b=getBest(name);return b&&b.kg?{kg:parseFloat(b.kg),reps:parseInt(b.reps)}:null;}
+
+function renderTabs(){
+  $('tabBar').innerHTML=['1','2','3','4','5','stats'].map(t=>{
+    const l=t==='stats'?'📈':t;
+    return `<button class="tab${t===activeTab?' active':''}${t==='stats'?' stats-tab':''}" onclick="switchTab('${t}')">${l}</button>`;
+  }).join('');
+}
+function switchTab(t){activeTab=t;sessionData={};openEx={};renderTabs();render();}
+function toggleEx(i){openEx[i]=!openEx[i];render();}
+function updSet(ei,si,f,v){if(!sessionData[ei])sessionData[ei]={};if(!sessionData[ei][si])sessionData[ei][si]={};sessionData[ei][si][f]=v;}
+
+function renderTraining(){
+  const tr=TRAININGS[activeTab];
+  let h=`<div class="date-row"><input type="date" value="${sessionDate}" onchange="sessionDate=this.value"><button class="save-btn" onclick="saveSession()">Zapisz</button></div>`;
+  tr.exercises.forEach((ex,ei)=>{
+    const open=openEx[ei]!==false;
+    const last=getLast(ex.name,1)[0];
+    const sug=getSug(ex.name);
+    const best=getBest(ex.name);
+    let meta=`${ex.sets}×${ex.reps}`;
+    if(last){const ms=last.sets.reduce((a,b)=>parseFloat(b.kg||0)>parseFloat(a.kg||0)?b:a,last.sets[0]);if(ms&&ms.kg)meta+=` · ${ms.kg}kg×${ms.reps}`;}
+    h+=`<div class="ex-card"><div class="ex-header" onclick="toggleEx(${ei})"><div style="min-width:0"><div class="ex-name">${ex.main?'<span class="main-badge">★</span>':''}${ex.name}</div><div class="ex-meta">${meta}</div></div><span class="chevron${open?' open':''}">▼</span></div>`;
+    if(open){
+      h+=`<div class="ex-tip">${ex.tip}${sug?` — <b>propozycja: ${sug.kg}kg×${sug.reps}</b>`:''}</div><div class="sets-area">`;
+      for(let s=0;s<ex.sets;s++){
+        const cur=(sessionData[ei]||{})[s]||{};
+        h+=`<div class="set-row"><span class="set-label">S${s+1}</span><input class="set-input" type="number" inputmode="decimal" placeholder="${sug?sug.kg:'kg'}" value="${cur.kg||''}" onchange="updSet(${ei},${s},'kg',this.value)"><span class="set-sep">×</span><input class="set-input" type="number" inputmode="numeric" placeholder="rp" value="${cur.reps||''}" onchange="updSet(${ei},${s},'reps',this.value)"></div>`;
+      }
+      h+=`</div>`;
+      const prev=getLast(ex.name,3);
+      if(prev.length){
+        h+=`<div class="prev-row">`;
+        [...prev].reverse().forEach((e,i)=>{
+          const ms=e.sets.reduce((a,b)=>parseFloat(b.kg||0)>parseFloat(a.kg||0)?b:a,e.sets[0]);
+          if(ms&&ms.kg){const ib=best&&parseFloat(ms.kg)>=parseFloat(best.kg)&&i===0;h+=`<span class="prev-chip${ib?' best':''}">${e.date.split('-').reverse().slice(0,2).join('.')} ${ms.kg}kg×${ms.reps}</span>`;}
+        });
+        h+=`</div>`;
+      }
+    }
+    h+=`</div>`;
+  });
+  return h;
+}
+
+function renderStats(){
+  const tot=[...new Set(history.map(h=>h.training+h.date))].length;
+  const kg=history.reduce((s,h)=>s+h.sets.reduce((s2,s3)=>s2+parseFloat(s3.kg||0)*parseFloat(s3.reps||0),0),0);
+  return `<div class="stats-grid">
+    <div class="stat-card"><div class="stat-label">Treningów</div><div class="stat-val">${tot}</div></div>
+    <div class="stat-card"><div class="stat-label">Objętość łącznie</div><div class="stat-val">${Math.round(kg/1000)}t</div><div class="stat-sub">${Math.round(kg).toLocaleString()} kg</div></div>
+  </div>
+  <div class="filter-row"><button class="filter-btn active" onclick="fStats(this,'all')">Wszystkie</button>${['1','2','3','4','5'].map(l=>`<button class="filter-btn" onclick="fStats(this,'${l}')">Dzień ${l}</button>`).join('')}</div>
+  <div id="exList">${statsEx('all')}</div>`;
+}
+
+function statsEx(f){
+  const keys=f==='all'?['1','2','3','4','5']:[f];
+  let h='';
+  keys.forEach(k=>TRAININGS[k].exercises.forEach(ex=>{
+    const entries=history.filter(h=>h.exercise===ex.name);
+    if(!entries.length)return;
+    const best=getBest(ex.name);
+    const count=[...new Set(entries.map(e=>e.date))].length;
+    const ld=entries[entries.length-1]?.date?.split('-').reverse().join('.');
+    h+=`<div class="stats-ex-row"><div class="stats-ex-name">${ex.name}</div><div class="stats-ex-nums">${best?`<span class="stats-num"><b>${best.kg}kg×${best.reps}</b> maks.</span>`:''}<span class="stats-num"><b>${count}</b> sesji</span>${ld?`<span class="stats-num">ost. <b>${ld}</b></span>`:''}</div></div>`;
+  }));
+  return h||'<div class="no-data">Brak danych — zacznij trenować!</div>';
+}
+
+function fStats(btn,f){document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');$('exList').innerHTML=statsEx(f);}
+function render(){$('mainContent').innerHTML=activeTab==='stats'?renderStats():renderTraining();}
+
+renderTabs();render();load();
+</script>
+</body>
+</html>
